@@ -92,7 +92,7 @@ The selector uses integer difficulty quotas and never repeats the same record in
 
 From the activated virtual environment, run `python -m pytest -q` and `python -m pip check`. Tests use an isolated database substitute and mocked providers.
 
-- **Database connection fails** — check that MongoDB is running and the URI ends in a database name.
+- **Database connection fails** — check that MongoDB is running and a database name is set in the URI or via `MONGO_DB_NAME`.
 - **No templates appear** — check the database and run `python seed_db.py` in the same environment.
 - **Shortage reported** — check the exact subject spelling, adjust the difficulty mix or add questions at the missing level.
 - **Secret key missing** — run `python -m tools.init_env` once or configure a unique deployment secret.

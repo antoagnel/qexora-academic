@@ -2,7 +2,7 @@ from flask import Flask, session, abort, request
 from flask_wtf.csrf import CSRFProtect
 from bson import ObjectId
 from pymongo import timeout
-from pymongo.errors import PyMongoError
+from pymongo.errors import ConfigurationError, InvalidURI, OperationFailure, PyMongoError
 from datetime import timedelta
 from config import Config
 from extensions import mongo, bcrypt, login_manager, mail
@@ -17,14 +17,40 @@ from routes.dev        import dev_bp
 from routes.settings   import settings_bp
 from routes.editor     import editor_bp
 
+def init_database(app):
+    """Use a separate database setting only when the URI has no database path."""
+    try:
+        mongo.init_app(app)
+    except (InvalidURI, ValueError):
+        raise RuntimeError("Check the MongoDB URI format and option values.") from None
+    except ConfigurationError as error:
+        # Classify the failure without sending the driver's message to the logs.
+        detail = str(error).lower()
+        if any(word in detail for word in ('dns', 'nxdomain', 'nameserver', 'srv record')):
+            raise RuntimeError("Atlas DNS lookup failed. Check cluster status and hostname.") from None
+        raise RuntimeError("Check MongoDB driver configuration and URI options.") from None
+    except PyMongoError:
+        raise RuntimeError("MongoDB initialization failed.") from None
+    name = app.config.get('MONGO_DB_NAME')
+    if name and mongo.db is None:
+        try:
+            mongo.db = mongo.cx[name]
+        except (ValueError, PyMongoError):
+            raise RuntimeError("Check the MONGO_DB_NAME setting.") from None
+    if app.config.get('RENDER_URL'):
+        verify_demo_database(mongo.db)
+
+
 def verify_demo_database(db):
     """Fail before serving traffic if Render cannot read the selected database."""
     if db is None:
-        raise RuntimeError("Include the demo database name in MONGO_URI.")
+        raise RuntimeError("Include the demo database name in MONGO_URI or set MONGO_DB_NAME.")
     try:
         with timeout(12):
             # A fresh identifier checks read access without fetching any user data.
             db.questions.find_one({"_id": ObjectId()}, {"_id": 1})
+    except OperationFailure:
+        raise RuntimeError("Demo database read check failed. Check database user permissions.") from None
     except PyMongoError:
         raise RuntimeError("Demo database read check failed. Check access and network settings.") from None
 
@@ -51,14 +77,7 @@ def create_app(config_class=Config):
     # Permanent session with timeout
     app.permanent_session_lifetime = timedelta(seconds=config_class.PERMANENT_SESSION_LIFETIME)
 
-    if app.config.get('RENDER_URL'):
-        try:
-            mongo.init_app(app)
-        except (ValueError, PyMongoError):
-            raise RuntimeError("Check Render MongoDB configuration and DNS.") from None
-        verify_demo_database(mongo.db)
-    else:
-        mongo.init_app(app)
+    init_database(app)
     bcrypt.init_app(app)
     login_manager.init_app(app)
     mail.init_app(app)
