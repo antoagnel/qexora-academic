@@ -51,3 +51,23 @@ def test_render_google_callback(app):
     app.config['RENDER_URL'] = 'https://example.onrender.com'
     with app.test_request_context('/auth/google'):
         assert google_redirect_uri() == 'https://example.onrender.com/auth/google/callback'
+
+
+def test_demo_database_readiness(db):
+    from app import verify_demo_database
+    verify_demo_database(db)
+    assert db.questions.count_documents({}) == 0
+    with pytest.raises(RuntimeError, match='database name'):
+        verify_demo_database(None)
+
+
+def test_demo_database_error_is_redacted():
+    from app import verify_demo_database
+    from pymongo.errors import OperationFailure
+    from unittest.mock import Mock
+    broken = Mock()
+    broken.questions.find_one.side_effect = OperationFailure('synthetic connection detail')
+    with pytest.raises(RuntimeError, match='read check failed') as error:
+        verify_demo_database(broken)
+    assert 'synthetic connection detail' not in str(error.value)
+    assert error.value.__suppress_context__
