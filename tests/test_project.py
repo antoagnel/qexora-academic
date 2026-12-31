@@ -71,3 +71,30 @@ def test_demo_database_error_is_redacted():
         verify_demo_database(broken)
     assert 'synthetic connection detail' not in str(error.value)
     assert error.value.__suppress_context__
+
+
+@pytest.mark.parametrize('uri_path,expected', [('', 'demo_bank'), ('/named_bank', 'named_bank')])
+def test_database_name_fallback(monkeypatch, uri_path, expected):
+    from flask import Flask
+    from flask_pymongo import PyMongo
+    import app as module
+    client = PyMongo()
+    monkeypatch.setattr(module, 'mongo', client)
+    site = Flask(__name__)
+    site.config.update(MONGO_URI='mongodb://127.0.0.1:27017' + uri_path,
+                       MONGO_DB_NAME='demo_bank')
+    module.init_database(site)
+    assert client.db.name == expected
+    client.cx.close()
+
+
+def test_dns_error_never_logs_the_host(monkeypatch):
+    from pymongo.errors import ConfigurationError
+    from unittest.mock import Mock
+    import app as module
+    monkeypatch.setattr(module.mongo, 'init_app', Mock(
+        side_effect=ConfigurationError('DNS failure at synthetic.example.invalid')))
+    with pytest.raises(RuntimeError, match='Atlas DNS') as error:
+        module.init_database(Mock())
+    assert 'example.invalid' not in str(error.value)
+    assert error.value.__suppress_context__

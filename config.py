@@ -8,6 +8,7 @@ load_dotenv()
 class Config:
     SECRET_KEY = os.getenv('SECRET_KEY')
     MONGO_URI = os.getenv('MONGO_URI', 'mongodb://127.0.0.1:27017/qexora_academic')
+    MONGO_DB_NAME = os.getenv('MONGO_DB_NAME', '').strip()
     RENDER_URL = os.getenv('RENDER_EXTERNAL_URL', '').rstrip('/')
     DEBUG = not RENDER_URL and os.getenv('DEBUG', 'false').lower() == 'true'
     PERMANENT_SESSION_LIFETIME = 1800
