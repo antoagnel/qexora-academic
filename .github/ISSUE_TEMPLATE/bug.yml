@@ -1,0 +1,19 @@
+name: Bug report
+description: Describe a reproducible issue with fictional data.
+body:
+  - type: markdown
+    attributes:
+      value: Report security issues privately. Never include passwords, keys or real exam papers.
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps and sample inputs
+      description: Include framework, template and subject if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and observed results
+    validations:
+      required: true
