@@ -93,3 +93,17 @@ def test_paper_is_private(faculty, db):
     assert faculty.post(f'/editor/save/{other}', json={'blocks': []}).status_code == 404
     faculty.post(f'/generate/delete/{other}')
     assert db.question_papers.count_documents({}) == 1
+
+
+def test_selected_question_export(faculty, db):
+    rows = [dict(institution_type='engineering', difficulty='easy',
+                 subject='Sample', text=label, marks=2)
+            for label in ('Alpha item', 'Beta item', 'Gamma item')]
+    first, second, _ = db.questions.insert_many(rows).inserted_ids
+    page = faculty.get('/questions/')
+    assert b'id="selectedPdf" action="/questions/export/pdf" method="get"' in page.data
+    response = faculty.get('/questions/export/pdf', query_string={'ids': f'{first},{second}'})
+    assert response.mimetype == 'application/pdf'
+    content = ''.join(page.extract_text() for page in PdfReader(BytesIO(response.data)).pages)
+    assert 'Alpha item' in content and 'Beta item' in content
+    assert 'Gamma item' not in content
