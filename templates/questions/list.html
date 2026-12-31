@@ -16,6 +16,10 @@
 
 {% block content %}
 
+<form id="selectedPdf" action="{{ url_for('questions.export_pdf') }}" method="get" hidden>
+  <input type="hidden" name="ids">
+</form>
+
 <!-- Print notification toast -->
 <div id="printToast" class="print-toast" style="display:none;">
   <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
@@ -97,7 +101,13 @@ function toggleSelectAll() {
 function exportSelected() {
   const ids = getChecked();
   if (!ids.length) return;
-  window.location.href = '/questions/export/pdf?ids=' + ids.join(',');
+  if (!ids.every(id => /^[a-f0-9]{24}$/i.test(id))) {
+    alert('Please refresh the question bank and select the questions again.');
+    return;
+  }
+  const form = document.getElementById('selectedPdf');
+  form.elements.namedItem('ids').value = ids.join(',');
+  form.requestSubmit();
 }
 
 // Print only selected rows
