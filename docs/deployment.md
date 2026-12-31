@@ -1,15 +1,15 @@
-# Private staging and deployment
+# Hosting the QEXORA demo
 
-This repository has no automatic deployment job. Do not point an existing Render service, DNS entry, Pages site or OAuth client at this copy.
+[Open the demo](https://qexora.onrender.com) · [Configuration](setup.md) · [Security](../SECURITY.md)
 
-## Staging checklist
+The sign-in page is public. Use only fictional content in the shared demonstration bank. For real assessments, isolate institutions, restrict registration, limit authentication attempts and review access to the shared bank first.
 
-1. Obtain separate deployment approval. Review reuse rights and confirm rotation of any previously exposed credentials. Set up a separate restricted test database.
-2. For a Linux service, select Python 3.12 and install with `python -m pip install -r requirements.txt`. Set host-managed variables from [setup](setup.md), including a fresh signing key, a database name and secure cookies for HTTPS.
-3. Use the [Procfile](../Procfile) command with Gunicorn and the application factory. Set debug off. Keep access restricted to trusted testers. The bank is shared by framework, and registration is available to visitors who can reach the app.
-4. Run seeding explicitly only on the intended demo database. Never seed automatically on worker startup. Use a dedicated sender and OAuth client. Confirm the externally generated callback URL uses the correct HTTPS host behind the trusted proxy before enabling Google sign-in.
-5. Test sign-in, reset, generation, the editor and PDF downloads. Verify logs omit credentials and private question content. Test rollback to the previous validated revision using the same isolated staging service.
+## Render web service
 
-## Release decisions
+1. Keep the existing service and hostname. Change its source to `antoagnel/qexora-academic` and branch to `main`. Keep the root directory at the repository root. Record the previous successful deployment for rollback.
+2. Use Python 3.12. Build with `python -m pip install -r requirements.txt`. Start with the command after `web:` in the [Procfile](../Procfile). Do not run the seed script on deployment.
+3. Keep secrets in the hosting dashboard. Provide a random signing key of at least 32 characters and a MongoDB URI with a database name. Rotate any previously exposed credentials with each provider. Avoid sending confidential material to third-party services.
+4. Render sets `RENDER_EXTERNAL_URL`. The app uses this origin for Google callbacks, disables debug mode and requires secure cookies. The callback path is `/auth/google/callback`. Keep OAuth disabled unless the HTTPS callback and credentials are configured.
+5. Check [process health](https://qexora.onrender.com/healthz) and confirm the deployed commit in Render. The health response does not test the database. Verify sign-in, generation and PDF export with synthetic data. If checks fail, roll back to the last working deploy on the same service and investigate before re-enabling deploys.
 
-There is no public release, licence selection or production migration in this revision. Review authentication rate limits, access isolation, backup and restore, privacy obligations, and provider availability before enabling access outside the trusted evaluation group.
+The GitHub validation job tests the code. It holds no deployment credentials. Render builds from the configured branch.

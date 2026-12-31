@@ -11,7 +11,7 @@ The initializer copies [.env.example](../.env.example) to a new ignored file and
 | SECRET_KEY | Required random signing key, at least 32 characters. Use a different secret in every environment. |
 | MONGO_URI | Defaults to the local qexora_academic database. Include a database name. Use separate databases for testing and production. |
 | PORT, DEBUG | Local port 5000 and debugging off by default. Never expose a debug server. |
-| COOKIE_SECURE | Set true for HTTPS deployments. Keep false for local HTTP. |
+| COOKIE_SECURE | Set true for HTTPS deployments. Render always uses secure cookies when RENDER_EXTERNAL_URL is present. Keep false for local HTTP. |
 | GROQ_API_KEY, GROQ_MODEL | Optional primary mapping service. Verify the model is available on your provider account. |
 | GEMINI_API_KEY, GEMINI_MODEL | Optional secondary service. Set both to use it. Use a model ID from the provider, without the models/ prefix. |
 | GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET | Optional Google login. For local testing register http://127.0.0.1:5000/auth/google/callback with a separate test client. |

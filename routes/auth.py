@@ -9,6 +9,13 @@ from time import time
 
 auth_bp = Blueprint('auth', __name__)
 
+def google_redirect_uri():
+    origin = current_app.config.get("RENDER_URL")
+    if origin:
+        return origin + url_for("auth.google_callback")
+    return url_for("auth.google_callback", _external=True)
+
+
 # ── Register ─────────────────────────────────────────────────────────────────
 @auth_bp.route('/register', methods=['GET', 'POST'])
 def register():
@@ -69,7 +76,7 @@ def logout():
 @auth_bp.route('/google')
 def google_login():
     client_id    = current_app.config.get('GOOGLE_CLIENT_ID', '')
-    redirect_uri = url_for('auth.google_callback', _external=True)
+    redirect_uri = google_redirect_uri()
     if not client_id or not current_app.config.get('GOOGLE_CLIENT_SECRET'):
         flash('Google login is not configured yet.', 'danger')
         return redirect(url_for('auth.login'))
@@ -91,7 +98,7 @@ def google_callback():
     code         = request.args.get('code')
     client_id    = current_app.config.get('GOOGLE_CLIENT_ID', '')
     client_secret = current_app.config.get('GOOGLE_CLIENT_SECRET', '')
-    redirect_uri = url_for('auth.google_callback', _external=True)
+    redirect_uri = google_redirect_uri()
 
     state = session.pop('oauth_state', None)
     if not state or request.args.get('state') != state or not code or not client_id:

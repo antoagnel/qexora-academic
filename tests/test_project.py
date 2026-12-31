@@ -26,3 +26,28 @@ def test_markdown_links():
 def test_template_compilation(app):
     for name in app.jinja_env.list_templates():
         app.jinja_env.get_template(name)
+
+
+def test_health_without_session(client):
+    response = client.get('/healthz')
+    assert response.status_code == 200
+    assert response.json == {'status': 'ok'}
+    assert 'Set-Cookie' not in response.headers
+
+
+def test_render_config(monkeypatch):
+    import runpy
+    monkeypatch.setenv('RENDER_EXTERNAL_URL', 'https://example.onrender.com/')
+    monkeypatch.setenv('DEBUG', 'true')
+    monkeypatch.setenv('COOKIE_SECURE', 'false')
+    settings = runpy.run_path(str(ROOT / 'config.py'))['Config']
+    assert settings.RENDER_URL == 'https://example.onrender.com'
+    assert not settings.DEBUG
+    assert settings.SESSION_COOKIE_SECURE and settings.REMEMBER_COOKIE_SECURE
+
+
+def test_render_google_callback(app):
+    from routes.auth import google_redirect_uri
+    app.config['RENDER_URL'] = 'https://example.onrender.com'
+    with app.test_request_context('/auth/google'):
+        assert google_redirect_uri() == 'https://example.onrender.com/auth/google/callback'

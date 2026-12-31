@@ -1,6 +1,6 @@
 # Security policy
 
-The supported target is the current private main branch. This build is for trusted validation.
+Report issues against the current main branch. The public demo is for fictional data only. Never enter private exam content, student details or production credentials.
 
 Contact the repository owner privately using an agreed secure channel. Use GitHub private vulnerability reporting only if the repository offers it. Do not open an issue with credentials, exam data, personal information or sensitive logs.
 

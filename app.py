@@ -29,6 +29,11 @@ def create_app(config_class=Config):
             if name.endswith('_id') and not ObjectId.is_valid(value):
                 abort(404)
 
+    @app.get('/healthz')
+    def health():
+        # Process readiness only. No customer records or deployment metadata.
+        return {'status': 'ok'}
+
     # Permanent session with timeout
     app.permanent_session_lifetime = timedelta(seconds=config_class.PERMANENT_SESSION_LIFETIME)
 
@@ -43,7 +48,8 @@ def create_app(config_class=Config):
 
     @app.before_request
     def make_session_permanent():
-        session.permanent = True
+        if request.endpoint != 'health':
+            session.permanent = True
 
     app.register_blueprint(auth_bp,       url_prefix='/auth')
     app.register_blueprint(dashboard_bp,  url_prefix='/')
