@@ -1,6 +1,8 @@
 from flask import Flask, session, abort, request
 from flask_wtf.csrf import CSRFProtect
 from bson import ObjectId
+from pymongo import timeout
+from pymongo.errors import PyMongoError
 from datetime import timedelta
 from config import Config
 from extensions import mongo, bcrypt, login_manager, mail
@@ -14,6 +16,18 @@ from routes.analytics  import analytics_bp
 from routes.dev        import dev_bp
 from routes.settings   import settings_bp
 from routes.editor     import editor_bp
+
+def verify_demo_database(db):
+    """Fail before serving traffic if Render cannot read the selected database."""
+    if db is None:
+        raise RuntimeError("Include the demo database name in MONGO_URI.")
+    try:
+        with timeout(12):
+            # A fresh identifier checks read access without fetching any user data.
+            db.questions.find_one({"_id": ObjectId()}, {"_id": 1})
+    except PyMongoError:
+        raise RuntimeError("Demo database read check failed. Check access and network settings.") from None
+
 
 def create_app(config_class=Config):
     app = Flask(__name__)
@@ -37,7 +51,14 @@ def create_app(config_class=Config):
     # Permanent session with timeout
     app.permanent_session_lifetime = timedelta(seconds=config_class.PERMANENT_SESSION_LIFETIME)
 
-    mongo.init_app(app)
+    if app.config.get('RENDER_URL'):
+        try:
+            mongo.init_app(app)
+        except (ValueError, PyMongoError):
+            raise RuntimeError("Check Render MongoDB configuration and DNS.") from None
+        verify_demo_database(mongo.db)
+    else:
+        mongo.init_app(app)
     bcrypt.init_app(app)
     login_manager.init_app(app)
     mail.init_app(app)
