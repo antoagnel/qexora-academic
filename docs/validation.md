@@ -1,6 +1,6 @@
 # Validation notes
 
-Private working copy. No production release or public licence has been approved.
+The checks below used synthetic examples. They do not certify a production deployment.
 
 ## Local checks
 
@@ -14,8 +14,8 @@ Private working copy. No production release or public licence has been approved.
 
 The [first hosted validation](https://github.com/antoagnel/qexora-academic/actions/runs/52965182972) passed on Python 3.12. All 83 files matched the reviewed local snapshot at import. Dependabot alerts and security updates are enabled. Workflows default to read access and actions must use full commit IDs.
 
-GitHub saved the main branch rule but does not enforce it on the current private plan. Use pull requests, resolve review conversations and wait for **Python 3.12 checks** before squash merging. Avoid direct pushes, force pushes and branch deletion on main. GitHub's native secret scanning, push protection, private vulnerability reporting and CodeQL controls were unavailable here. See the [security policy](../SECURITY.md) for the local check and private reporting route.
+During private validation, GitHub saved the main branch rule without enforcing it. Use pull requests, resolve review conversations and wait for **Python 3.12 checks** before squash merging. Avoid direct pushes, force pushes and branch deletion on main. GitHub's native secret scanning, push protection, private vulnerability reporting and CodeQL controls were unavailable during private validation. See the [security policy](../SECURITY.md) for the local check and private reporting route.
 
 ## Before a release
 
-Confirm rotation of prior credentials with each provider. Test SMTP delivery, Google authorization, model availability and data handling with dedicated non-production accounts. Verify staging backup and restore, monitor authentication abuse and restrict access to trusted testers. Verify the hosting account’s available repository protections and a successful hosted CI run. Check licence permissions before any publication. No release tagging, DNS change or production cutover is included here.
+Confirm rotation of prior credentials with each provider. Test SMTP delivery, Google authorization, model availability and data handling with dedicated non-production accounts. Verify staging backup and restore, monitor authentication abuse and restrict access to trusted testers. Verify the hosting account’s available repository protections and a successful hosted CI run. Check licence permissions before any publication. Verify the deployed revision and health endpoint after any change to hosting.

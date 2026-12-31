@@ -2,7 +2,7 @@
 
 Build a mapped question bank, assemble an exam by difficulty, review outcome coverage and export a printable paper. QEXORA supports **Engineering**, **Arts & Science** and **School** assessments.
 
-[Sample paper (PDF)](docs/assets/sample-paper.pdf) · [Faculty guide](docs/faculty.md) · [Setup](docs/setup.md) · [Architecture](docs/architecture.md) · [Deployment](docs/deployment.md)
+[Live demo](https://qexora.onrender.com) · [Sample paper (PDF)](docs/assets/sample-paper.pdf) · [Faculty guide](docs/faculty.md) · [Setup](docs/setup.md) · [Architecture](docs/architecture.md) · [Deployment](docs/deployment.md)
 
 ![Paper editor showing a 50-mark Data Structures assessment with two sections](docs/assets/editor.png)
 
@@ -12,7 +12,7 @@ Build a mapped question bank, assemble an exam by difficulty, review outcome cov
 2. Open **Generate Paper** and choose **Engineering – Internal Assessment**. Enter **Data Structures** as the subject.
 3. Preview the ten two-mark and five six-mark questions. Review the mapping and edit the layout before exporting the PDF.
 
-The [existing public demo](https://qexora.onrender.com) runs an earlier version. Its first load may take around 30 seconds after inactivity. Use only fictional data. This private copy is independent of that deployment.
+The [Render demo](https://qexora.onrender.com) opens at sign-in and may take a minute to wake up. Use fictional examples only. The question bank is shared by framework. To review the output without signing in, open the sample PDF above.
 
 ## Quick start
 
@@ -97,4 +97,4 @@ From the activated virtual environment, run `python -m pytest -q` and `python -m
 - **Shortage reported** — check the exact subject spelling, adjust the difficulty mix or add questions at the missing level.
 - **Secret key missing** — run `python -m tools.init_env` once or configure a unique deployment secret.
 
-See [Contributing](CONTRIBUTING.md), [Security](SECURITY.md) and [Changes](CHANGELOG.md). This private validation build has no public licence or release tag.
+See [Contributing](CONTRIBUTING.md), [Security](SECURITY.md) and [Changes](CHANGELOG.md). No open-source licence has been granted.

@@ -8,11 +8,12 @@ load_dotenv()
 class Config:
     SECRET_KEY = os.getenv('SECRET_KEY')
     MONGO_URI = os.getenv('MONGO_URI', 'mongodb://127.0.0.1:27017/qexora_academic')
-    DEBUG = os.getenv('DEBUG', 'false').lower() == 'true'
+    RENDER_URL = os.getenv('RENDER_EXTERNAL_URL', '').rstrip('/')
+    DEBUG = not RENDER_URL and os.getenv('DEBUG', 'false').lower() == 'true'
     PERMANENT_SESSION_LIFETIME = 1800
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = 'Lax'
-    SESSION_COOKIE_SECURE = os.getenv('COOKIE_SECURE', 'false').lower() == 'true'
+    SESSION_COOKIE_SECURE = bool(RENDER_URL) or os.getenv('COOKIE_SECURE', 'false').lower() == 'true'
     REMEMBER_COOKIE_SECURE = SESSION_COOKIE_SECURE
     REMEMBER_COOKIE_HTTPONLY = True
     REMEMBER_COOKIE_SAMESITE = 'Lax'
