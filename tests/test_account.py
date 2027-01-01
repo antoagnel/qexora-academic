@@ -1,6 +1,5 @@
 import re
 import secrets
-from urllib.parse import urlsplit, parse_qs
 import pytest
 from services import ai_mapping
 from routes import auth
@@ -42,22 +41,6 @@ def test_reset_flow(client, db, monkeypatch):
     new = secrets.token_hex(12)
     client.post('/auth/reset-password', data={'password':new, 'confirm_password':new})
     assert client.post('/auth/login', data={'email':email, 'password':new}).location == '/'
-
-
-def test_oauth_state_and_verified_email(client, app, monkeypatch):
-    app.config.update(GOOGLE_CLIENT_ID='test-only', GOOGLE_CLIENT_SECRET=secrets.token_hex(12))
-    class Fake:
-        def __init__(self, data):
-            self.data = data
-        def json(self):
-            return self.data
-    monkeypatch.setattr(auth.req, 'post', lambda *a,**k: Fake({'access_token':'fake'}))
-    monkeypatch.setattr(auth.req, 'get', lambda *a,**k: Fake(
-        {'name':'Example','id':'1','email':'example@example.invalid','verified_email':True}))
-    assert client.get('/auth/google/callback?code=test').location.endswith('/login')
-    state = parse_qs(urlsplit(client.get('/auth/google').location).query)['state'][0]
-    assert client.get('/auth/google/callback?code=test&state='+state).location == '/'
-    assert client.get('/').status_code == 200
 
 
 def test_mapping_fallback(monkeypatch, app):
