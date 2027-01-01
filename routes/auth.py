@@ -6,6 +6,7 @@ from services.email_service import send_otp_email, send_welcome_email
 import requests as req
 import secrets
 from time import time
+from urllib.parse import urlencode
 
 auth_bp = Blueprint('auth', __name__)
 
@@ -73,78 +74,96 @@ def logout():
 
 
 # ── Google OAuth ──────────────────────────────────────────────────────────────
+def google_credentials():
+    return tuple((current_app.config.get(key) or '').strip()
+                 for key in ('GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'))
+
+
+def google_error(message):
+    flash(message, 'danger')
+    return redirect(url_for('auth.login'))
+
+
 @auth_bp.route('/google')
 def google_login():
-    client_id    = current_app.config.get('GOOGLE_CLIENT_ID', '')
-    redirect_uri = google_redirect_uri()
-    if not client_id or not current_app.config.get('GOOGLE_CLIENT_SECRET'):
-        flash('Google login is not configured yet.', 'danger')
-        return redirect(url_for('auth.login'))
-    state = session['oauth_state'] = secrets.token_urlsafe(32)
-    scope = 'openid email profile'
-    auth_url = (
-        f"https://accounts.google.com/o/oauth2/auth"
-        f"?client_id={client_id}"
-        f"&redirect_uri={redirect_uri}"
-        f"&response_type=code"
-        f"&scope={scope}"
-        f"&state={state}"
-    )
-    return redirect(auth_url)
+    if current_user.is_authenticated:
+        return redirect(url_for('dashboard.index'))
+    client_id, client_secret = google_credentials()
+    if not client_id or not client_secret:
+        return google_error('Google sign-in is unavailable. Please use email and password.')
+    session['oauth_state'] = secrets.token_urlsafe(32)
+    query = urlencode({
+        'client_id': client_id,
+        'redirect_uri': google_redirect_uri(),
+        'response_type': 'code',
+        'scope': 'openid email profile',
+        'state': session['oauth_state'],
+    })
+    return redirect('https://accounts.google.com/o/oauth2/v2/auth?' + query)
+
+
+def google_profile(code, client_id, client_secret):
+    # Never log the authorization code, provider response, or bearer token.
+    token = req.post('https://oauth2.googleapis.com/token', data={
+        'code': code,
+        'client_id': client_id,
+        'client_secret': client_secret,
+        'redirect_uri': google_redirect_uri(),
+        'grant_type': 'authorization_code'
+    }, timeout=10, allow_redirects=False)
+    if token.status_code != 200:
+        return None
+    data = token.json()
+    access = data.get('access_token') if isinstance(data, dict) else None
+    if not isinstance(access, str) or not access:
+        return None
+    response = req.get('https://openidconnect.googleapis.com/v1/userinfo',
+                       headers={'Authorization': f'Bearer {access}'},
+                       timeout=10, allow_redirects=False)
+    return response.json() if response.status_code == 200 else None
 
 
 @auth_bp.route('/google/callback')
 def google_callback():
-    code         = request.args.get('code')
-    client_id    = current_app.config.get('GOOGLE_CLIENT_ID', '')
-    client_secret = current_app.config.get('GOOGLE_CLIENT_SECRET', '')
-    redirect_uri = google_redirect_uri()
-
     state = session.pop('oauth_state', None)
-    if not state or request.args.get('state') != state or not code or not client_id:
-        flash('Google login failed. Please try again.', 'danger')
-        return redirect(url_for('auth.login'))
+    if not state or state != request.args.get('state'):
+        return google_error('Your Google sign-in session expired. Please try again.')
+    if request.args.get('error') == 'access_denied':
+        return google_error('Google sign-in was cancelled. You can try again.')
+    code = request.args.get('code')
+    client_id, client_secret = google_credentials()
+    if request.args.get('error') or not code or not client_id or not client_secret:
+        return google_error('Could not start Google sign-in. Please try again.')
 
-    # Exchange code for token
-    token_resp = req.post('https://oauth2.googleapis.com/token', data={
-        'code': code,
-        'client_id': client_id,
-        'client_secret': client_secret,
-        'redirect_uri': redirect_uri,
-        'grant_type': 'authorization_code'
-    }, timeout=10)
-    token_data = token_resp.json()
-    access_token = token_data.get('access_token')
-    if not access_token:
-        flash('Google authentication failed.', 'danger')
-        return redirect(url_for('auth.login'))
+    try:
+        info = google_profile(code, client_id, client_secret)
+    except (req.RequestException, ValueError):
+        info = None
+    if not isinstance(info, dict):
+        return google_error('Google sign-in failed. Please retry or use email and password.')
+    google_id, email = info.get('sub'), info.get('email')
+    if (not isinstance(google_id, str) or not google_id.strip()
+            or not isinstance(email, str) or not email.strip()
+            or info.get('email_verified') is not True):
+        return google_error('Google did not confirm your email address.')
 
-    # Get user info
-    info_resp = req.get('https://www.googleapis.com/oauth2/v2/userinfo',
-                        headers={'Authorization': f'Bearer {access_token}'}, timeout=10)
-    info = info_resp.json()
-    google_id = info.get('id', '')
-    email     = info.get('email', '').lower()
-    name      = info.get('name', '')
-    avatar    = info.get('picture', '')
-
-    if not email or not google_id or not info.get('verified_email'):
-        flash('Could not retrieve email from Google.', 'danger')
-        return redirect(url_for('auth.login'))
-
-    # Find or create user
-    user_doc = User.find_by_email(email)
+    email = email.strip().lower()
+    user_doc = User.find_by_google_id(google_id)
     if not user_doc:
-        User.create(name, email, password=None, google_id=google_id)
         user_doc = User.find_by_email(email)
-        # Save avatar
-        from bson import ObjectId
-        from extensions import mongo
-        mongo.db.users.update_one({'_id': user_doc['_id']},
-                                  {'$set': {'avatar': avatar, 'google_id': google_id}})
+        if user_doc:
+            # Only Google-hosted addresses can silently link a local account.
+            if (user_doc.get('google_id') or not (email.endswith('@gmail.com') or info.get('hd'))
+                    or not User.link_google(user_doc['_id'], google_id)):
+                return google_error('Unable to link this Google account. Sign in with your existing method.')
+            user_doc['google_id'] = google_id
+        else:
+            name = info.get('name') or email.split('@')[0]
+            User.create(name, email, google_id=google_id, avatar=info.get('picture') or '')
+            user_doc = User.find_by_google_id(google_id)
 
-    user = User(user_doc)
-    login_user(user)
+    session.clear()
+    login_user(User(user_doc))
     return redirect(url_for('dashboard.index'))
 
 

@@ -39,14 +39,14 @@ class User(UserMixin):
 
     @staticmethod
     def create(name, email, password=None, role='faculty',
-               institution_type='engineering', google_id=''):
+               institution_type='engineering', google_id='', avatar=''):
         hashed_pw = bcrypt.generate_password_hash(password).decode('utf-8') if password else ''
         doc = {
             'name': name, 'email': email,
             'password': hashed_pw, 'role': role,
             'institution_type': institution_type,
             'google_id': google_id,
-            'phone': '', 'department': '', 'bio': '', 'avatar': '',
+            'phone': '', 'department': '', 'bio': '', 'avatar': avatar,
             'created_at': datetime.now(UTC)
         }
         result = mongo.db.users.insert_one(doc)
@@ -59,6 +59,14 @@ class User(UserMixin):
     @staticmethod
     def find_by_google_id(google_id):
         return mongo.db.users.find_one({'google_id': google_id})
+
+    @staticmethod
+    def link_google(user_id, google_id):
+        result = mongo.db.users.update_one(
+            {'_id': user_id, 'google_id': {'$in': [None, '']}},
+            {'$set': {'google_id': google_id}}
+        )
+        return result.modified_count == 1
 
     @staticmethod
     def check_password(hashed_pw, password):

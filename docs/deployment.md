@@ -13,3 +13,15 @@ The sign-in page is public. Use only fictional content in the shared demonstrati
 5. Check [process health](https://qexora.onrender.com/healthz) and confirm the deployed commit in Render. Render startup checks for a named database and read access using a fresh question ID. The health endpoint itself performs no database queries. Verify sign-in, generation and PDF export with synthetic data. If checks fail, roll back to the last working deploy on the same service and investigate before re-enabling deploys.
 
 The GitHub validation job tests the code. It holds no deployment credentials. Render builds from the configured branch.
+
+## Google sign-in for the hosted demo
+
+In [Google Auth Platform → Clients](https://console.cloud.google.com/auth/clients), select the **Web application** whose client ID matches the Render setting `GOOGLE_CLIENT_ID`. Add the following entry under **Authorized redirect URIs** and save it.
+
+```text
+https://qexora.onrender.com/auth/google/callback
+```
+
+Use the exact HTTPS path without a trailing slash. An authorized JavaScript origin alone does not register a callback. Keep existing callbacks used by other deployments. If creating a dedicated web client, configure its matching ID and secret together in Render and redeploy. Never commit either value. If the OAuth audience is in testing, use an approved test account.
+
+Verify **Continue with Google** from the [login page](https://qexora.onrender.com/auth/login), complete Google consent, and confirm the dashboard opens. Sign out and sign back in to check the same profile is used. A Google `redirect_uri_mismatch` error occurs before Flask receives a code. Compare the client and callback above with the Google console. The automated tests simulate the provider and cannot verify its registration.
